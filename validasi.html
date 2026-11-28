@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Validasi Surat UGE</title>
+<link rel="icon" href="assets/icon-192.png">
+<meta name="theme-color" content="#00693c">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><img class="ikon" src="assets/icon-192.png" alt=""><div><b>Validasi Surat</b><small>UMB Global Engagement</small></div></header>
+<main>
+  <img class="merek" src="assets/logo-panjang.png" alt="UGE Letter App, Universitas Muhammadiyah Bengkulu" width="1100" height="285">
+  <form class="kartu" id="f">
+    <label>Kode validasi (tercetak di bagian bawah surat)<input name="k" maxlength="20" autocomplete="off" required></label>
+    <button class="utama">Periksa surat</button>
+  </form>
+  <div id="hasil" aria-live="polite"></div>
+  <div id="pratinjau" class="pratinjau"></div>
+</main>
+<script src="config.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/fontkit.umd.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="surat-pdf.js"></script>
+<script src="umum.js"></script>
+<script>
+const f = document.getElementById('f'), hasil = document.getElementById('hasil'), pra = document.getElementById('pratinjau');
+const waktu = (t) => t ? new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'long', timeStyle: 'short' }) + ' WIB' : '';
+function riwayat(s) {
+  const baris = (warna, judul, nama, jabatan, t, kode) => `<div class="validator"><span class="tanda ${warna}">✓</span><div>${judul} <b>${esc(nama)}</b><br>${esc(jabatan)} · ${esc(waktu(t))}${kode ? `<br><span class="${warna}">Kode validator: ${esc(kode)}</span>` : ''}</div></div>`;
+  let h = '';
+  if (s.pembuatRole === 'admin') h += baris('biru', 'Divalidasi oleh', s.pembuatNama, 'Staff UGE', s.parafPembuat, s.kodePembuat) +
+    baris('jingga', 'Divalidasi oleh', s.sekretarisNama, 'Sekretaris UGE', s.parafSekretaris, s.kodeSekretaris);
+  else if (s.pembuatRole === 'sekretaris') h += baris('jingga', 'Divalidasi oleh', s.pembuatNama, 'Sekretaris UGE', s.parafPembuat, s.kodePembuat);
+  return h + baris('hijau', 'Disetujui dan ditandatangani secara elektronik oleh', s.ttdNama, s.ttdJabatan, s.disetujuiPada, '');
+}
+async function periksa() {
+  const tombol = f.querySelector('button'); tombol.disabled = true;
+  pra.replaceChildren(); hasil.innerHTML = '<p class="kartu">Memeriksa…</p>';
+  try {
+    const r = await api('verifikasi', { kode: f.k.value });
+    if (!r.ditemukan) { hasil.innerHTML = '<div class="kartu"><h2>✗ Tidak terdaftar</h2><p>Kode ini tidak ada di arsip UGE. Pastikan kode diketik benar. Bila benar, surat tersebut patut diragukan; hubungi iro@umb.ac.id.</p></div>'; return; }
+    if (!r.berlaku) { hasil.innerHTML = `<div class="kartu"><h2>✗ Tidak berlaku</h2><p>Surat nomor <b>${esc(r.nomor)}</b> telah dibatalkan.</p></div>`; return; }
+    const s = r.surat;
+    hasil.innerHTML = `<div class="kartu"><h2 style="color:var(--hijau)">✓ Surat sah dan terdaftar</h2>
+      <p>Nomor: <b>${esc(s.nomor)}</b><br>Tanggal: ${esc(SuratPDF.tanggalSurat(s.tanggal, false))}<br>Hal: ${esc(s.hal)}<br>
+      Ditujukan kepada: ${esc(s.tujuan)}</p></div>
+      <div class="kartu"><h3>Validasi dan persetujuan</h3>${riwayat(s)}</div>
+      ${r.jumlahLampiran ? `<p class="catatan">Surat ini memiliki ${Number(r.jumlahLampiran)} berkas lampiran. Isi lampiran tidak ditampilkan di halaman publik; untuk memastikannya, hubungi iro@umb.ac.id.</p>` : ''}
+      <p class="redup">Cocokkan isi surat yang Anda terima dengan salinan resmi di bawah ini.</p>`;
+    await tampilPdf(pra, await buatPdf(s, {}));
+  } catch (e) { hasil.innerHTML = `<p class="kartu">${esc(e.message)}</p>`; }
+  finally { tombol.disabled = false; }
+}
+f.onsubmit = (e) => { e.preventDefault(); periksa(); };
+const k = new URLSearchParams(location.search).get('k');
+if (k) { f.k.value = k; periksa(); }
+</script>
+</body>
+</html>

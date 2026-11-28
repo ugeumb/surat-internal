@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UGE Letter App</title>
+<meta name="theme-color" content="#00693c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UGE Letter">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="pembuka" aria-hidden="true"><img src="assets/logo-panjang.png" alt="" width="1100" height="285"><span></span></div>
+<header>
+  <img class="ikon" src="assets/icon-192.png" alt="">
+  <div><b>UGE Letter App</b><small id="siapa">UMB Global Engagement</small></div>
+  <button id="pasang" class="kecil" hidden>Pasang di HP</button>
+</header>
+<nav id="menu" hidden></nav>
+<main id="layar">Memuat…</main>
+<div id="pesan" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/fontkit.umd.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="surat-pdf.js"></script>
+<script src="umum.js"></script>
+<script src="data-harian.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
