@@ -1,5 +1,5 @@
 /* Jaringan lebih dulu agar pembaruan langsung terpakai; cache hanya cadangan. */
-const NAMA = 'surat-uge-v6';
+const NAMA = 'surat-uge-v8';
 const INTI = ['./', 'index.html', 'style.css', 'config.js', 'umum.js', 'data-harian.js', 'app.js', 'surat-pdf.js', 'manifest.webmanifest',
   'vendor/pdf-lib.min.js', 'vendor/fontkit.umd.min.js', 'vendor/qrcode.js', 'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs',
   'assets/logo.png', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/apple-icon-180.png', 'assets/logo-panjang.png', 'assets/kop.pdf', 'assets/fonts/Carlito-Regular.ttf', 'assets/fonts/Carlito-Bold.ttf',

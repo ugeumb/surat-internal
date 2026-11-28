@@ -135,8 +135,9 @@
     const jabatan = s.ttdJabatan || (en ? t.jabatanEn : t.jabatanId) || '';
     const nama = s.ttdNama || t.nama || '';
     const np = s.ttdNama ? s.ttdNp : t.np;
-    perlu((s.salamPenutup ? BARIS * 2 : 0) + 130);
-    if (s.salamPenutup) { paragraf(s.salamPenutup, { gaya: en ? 'r' : 'i' }); y += BARIS; }
+    const penutup = String(s.salamPenutup || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    perlu((penutup.length ? BARIS * (penutup.length + 1) : 0) + 130);
+    if (penutup.length) { penutup.forEach((l) => paragraf(l, { gaya: en ? 'r' : 'i' })); y += BARIS; }
     const teksNp = np ? 'NP. ' + np : '';
     const lebarBlok = Math.max(128, lebar(jabatan), lebar(nama, F.b), lebar(teksNp));
     const xt = Math.min(420, KANAN - lebarBlok);

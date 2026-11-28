@@ -246,8 +246,10 @@ async function halSurat(id) {
 }
 
 /* ---------- Editor ---------- */
+/* Kalimat baku surat berbahasa Indonesia; samakan dengan PEMBUKA dan PENUTUP di Code.gs */
+const PEMBUKA = 'Waba’du, teriring salam semoga Allah SWT senantiasa melimpahkan rahmat dan karunia-Nya kepada kita semua dalam menjalankan aktivitas sehari-hari.';
 const BAWAAN = {
-  id: { salamPembuka: 'Assalamu’alaikum Wr. Wb.', salamPenutup: 'Wassalamu’alaikum Wr. Wb.', tempat: 'Tempat', isi: '' },
+  id: { salamPembuka: 'Assalamu’alaikum Wr. Wb.', salamPenutup: 'Nashrun minallahi wa fathun qarib\nWa basysyiril mu’minin\nWassalamu’alaikum Wr. Wb.', tempat: 'Tempat', isi: PEMBUKA + '\n\n' },
   en: { salamPembuka: 'Dear Sir/Madam,', salamPenutup: 'Sincerely,', tempat: '', isi: '' }
 };
 function halEditor(s) {
@@ -264,7 +266,7 @@ function halEditor(s) {
     <div class="kartu">${isian('hal', 'Hal')}${isian('lampiran', 'Lampiran')}${isian('salamPembuka', 'Salam pembuka')}
     ${isian('isi', 'Isi surat', 14)}
     <p class="redup">Baris kosong = paragraf baru · **tebal** · *miring* · “1. ” atau “- ” untuk daftar · “Waktu : 09.00 WIB” untuk rincian sejajar</p>
-    ${isian('salamPenutup', 'Salam penutup')}${isian('tembusan', 'Tembusan (satu per baris, boleh kosong)', 2)}
+    ${isian('salamPenutup', 'Salam penutup', 3)}${isian('tembusan', 'Tembusan (satu per baris, boleh kosong)', 2)}
     <div class="unggah"><b>Berkas lampiran</b><ul class="berkas">${barisBerkas(s, true)}</ul>
     <input id="pilih" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden>
     <button type="button" id="tambahBerkas">Unggah lampiran</button>
@@ -282,11 +284,11 @@ function halEditor(s) {
   f.onsubmit = (e) => e.preventDefault();
   f.bahasa.onchange = () => {
     const baru = BAWAAN[f.bahasa.value], lama = BAWAAN[f.bahasa.value === 'en' ? 'id' : 'en'];
-    ['salamPembuka', 'salamPenutup', 'tempat'].forEach((k) => { if (f.elements[k].value === lama[k] || !f.elements[k].value) f.elements[k].value = baru[k]; });
+    ['salamPembuka', 'salamPenutup', 'tempat', 'isi'].forEach((k) => { const v = f.elements[k].value.trim(); if (v === lama[k].trim() || !v) f.elements[k].value = baru[k]; });
   };
   klik('kembali', () => { gambarDaftar(); });
   klik('ai', async () => {
-    if (f.isi.value.trim() && !(await tanya('Ganti isi surat yang sudah ada dengan hasil AI?'))) return;
+    if (f.isi.value.trim() && f.isi.value.trim() !== PEMBUKA && !(await tanya('Ganti isi surat yang sudah ada dengan hasil AI?'))) return;
     const r = await panggil('generate', { bahasa: f.bahasa.value, tujuan: f.tujuan.value, instruksi: $('#instruksi').value });
     pasang(r); f.oninput(); pesan('Draf AI dibuat. Periksa fakta, nama, dan tanggal sebelum diteruskan.');
   });
