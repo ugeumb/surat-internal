@@ -84,16 +84,16 @@ async function mulai() {
   $('#siapa').textContent = saya.nama + ' · ' + PERAN[saya.role];
   if (saya.wajibGanti) { menu.hidden = true; return halSandi(); }
   menu.hidden = false;
-  menu.innerHTML = `<button id="mSurat">Surat</button><button id="mBaru">+ Buat surat</button>
+  menu.innerHTML = `<button id="mSurat">Beranda</button><button id="mBaru">+ Buat surat</button>${bisaBuatSert() ? '<button id="mSert">+ Buat sertifikat</button>' : ''}${bisaKeuangan() ? '<button id="mKeu">Keuangan</button>' : ''}
     ${saya.role === 'kepala' ? '<button id="mUser">Pengguna</button><button id="mAtur">Pengaturan</button>' : ''}
     <button id="mSandi">Sandi</button><button id="mKeluar">Keluar</button>`;
-  klik('mSurat', halDaftar); klik('mBaru', () => halEditor()); klik('mUser', halUser); klik('mAtur', halAtur);
+  klik('mSurat', halDaftar); klik('mBaru', () => halEditor()); klik('mSert', () => halEditorSert()); klik('mKeu', () => halKeuangan()); klik('mUser', halUser); klik('mAtur', halAtur);
   klik('mSandi', halSandi);
   klik('mKeluar', async () => { await panggil('logout').catch(() => {}); keluarLokal(); });
   await halDaftar();
   /* Tautan dari email membuka surat yang dimaksud */
-  const tuju = new URLSearchParams(location.search).get('s');
-  if (tuju) { history.replaceState(null, '', location.pathname); await halSurat(tuju); }
+  const cariUrl = new URLSearchParams(location.search), tuju = cariUrl.get('s'), tujuSert = cariUrl.get('c');
+  if (tuju || tujuSert) { history.replaceState(null, '', location.pathname); await (tuju ? halSurat(tuju) : halSert(tujuSert)); }
 }
 
 /* ---------- Daftar surat ---------- */
@@ -109,7 +109,7 @@ function perluTindakan(s) {
 const label = (s) => `<span class="status ${s.status}">${STATUS[s.status]}${s.status === 'DISETUJUI' ? (s.metode === 'TTD' ? ' · TTD digital' : s.serunaiPada ? ' · sudah ke Serunai' : ' · untuk Serunai') : ''}</span>`;
 
 async function halDaftar() {
-  layar.textContent = 'Memuat surat…';
+  layar.textContent = 'Memuat…';
   data = await panggil('daftar');
   gambarDaftar();
 }
@@ -126,26 +126,39 @@ function kartuHarian() {
     <p class="motivasi">${esc(m)}</p><small class="sumber">Terjemahan: Kementerian Agama RI, melalui QuranEnc.com</small></section>`;
 }
 function gambarDaftar() {
-  const jumlah = data.surat.filter(perluTindakan).length;
-  layar.innerHTML = `${kartuHarian()}<div class="tab">
+  const sert = data.sertifikat || [];
+  const jumlah = data.surat.filter(perluTindakan).length + sert.filter(perluTindakanSert).length;
+  const pilihanBuat = bisaBuatSert() ? `<div class="buat"><button id="buatSurat"><b>Buat surat</b><span>Surat resmi, manual atau dengan AI</span></button>
+    <button id="buatSert"><b>Buat sertifikat</b><span>Satu atau banyak penerima sekaligus</span></button></div>` : '';
+  layar.innerHTML = `${kartuHarian()}${pilihanBuat}<div class="tab">
     <button data-t="tugas">Perlu tindakan (${jumlah})</button><button data-t="semua">Semua</button><button data-t="setuju">Disetujui</button>
     <button id="segar">Muat ulang</button></div>
-    <input id="cari" type="search" placeholder="Cari nomor, hal, atau tujuan" value="${esc(cari)}">
+    <input id="cari" type="search" placeholder="Cari nomor, hal, tujuan, kegiatan, atau nama" value="${esc(cari)}">
     <p class="redup">Nomor berikutnya: <b>${esc(data.nomorBerikut)}</b></p><div id="isi"></div>`;
-  const isi = () => {
-    const d = data.surat.filter((s) => (tab === 'tugas' ? perluTindakan(s) : tab === 'setuju' ? s.status === 'DISETUJUI' : true) &&
-      (s.nomor + ' ' + s.hal + ' ' + s.tujuan).toLowerCase().includes(cari.toLowerCase()));
-    $('#isi').innerHTML = d.length ? d.map((s) => `<a class="kartu surat" href="#" data-id="${esc(s.id)}">
+  /* Surat dan sertifikat tampil dalam satu daftar, yang terbaru di atas */
+  const semua = data.surat.map((s) => ({ s, tugas: perluTindakan(s), teks: s.nomor + ' ' + s.hal + ' ' + s.tujuan }))
+    .concat(sert.map((s) => ({ s, sert: true, tugas: perluTindakanSert(s), teks: s.kegiatan + ' ' + s.judul + ' ' + daftarPenerima(s).map((p) => p.nama + ' ' + (p.nomor || '')).join(' ') })))
+    .sort((x, y) => String(y.s.dibuat).localeCompare(String(x.s.dibuat)));
+  const kartu = ({ s, sert: iniSert }) => iniSert
+    ? `<a class="kartu surat sertifikat" href="#" data-sert="${esc(s.id)}"><b><i class="jenis">Sertifikat</i> ${esc(s.kegiatan || '(tanpa judul kegiatan)')}</b>
+      <span>${esc(ringkasNomor(s))} · ${esc(ringkasPenerima(s))}</span>
+      <span>${labelSert(s)} <small>oleh ${esc(s.pembuatNama)}</small></span>${s.status === 'REVISI' ? `<span class="catatan">${esc(s.catatan)}</span>` : ''}</a>`
+    : `<a class="kartu surat" href="#" data-id="${esc(s.id)}">
       <b>${esc(s.hal || '(tanpa hal)')}</b><span>${esc(s.nomor || 'Belum bernomor')} · ${esc(s.tujuan.split('\n')[0])}</span>
-      <span>${label(s)} <small>oleh ${esc(s.pembuatNama)}</small></span>${s.status === 'REVISI' ? `<span class="catatan">${esc(s.catatan)}</span>` : ''}</a>`).join('')
-      : '<p class="kartu">Tidak ada surat di daftar ini.</p>';
-    document.querySelectorAll('[data-id]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); halSurat(a.dataset.id).catch((x) => pesan(x.message, true)); }));
+      <span>${label(s)} <small>oleh ${esc(s.pembuatNama)}</small></span>${s.status === 'REVISI' ? `<span class="catatan">${esc(s.catatan)}</span>` : ''}</a>`;
+  const isi = () => {
+    const d = semua.filter((x) => (tab === 'tugas' ? x.tugas : tab === 'setuju' ? x.s.status === 'DISETUJUI' : true) &&
+      x.teks.toLowerCase().includes(cari.toLowerCase()));
+    $('#isi').innerHTML = d.length ? d.map(kartu).join('') : '<p class="kartu">Tidak ada surat atau sertifikat di daftar ini.</p>';
+    const buka = (fn, id) => (e) => { e.preventDefault(); fn(id).catch((x) => pesan(x.message, true)); };
+    document.querySelectorAll('[data-id]').forEach((a) => (a.onclick = buka(halSurat, a.dataset.id)));
+    document.querySelectorAll('[data-sert]').forEach((a) => (a.onclick = buka(halSert, a.dataset.sert)));
   };
   document.querySelectorAll('[data-t]').forEach((b) => {
     b.classList.toggle('aktif', b.dataset.t === tab);
     b.onclick = () => { tab = b.dataset.t; gambarDaftar(); };
   });
-  klik('segar', halDaftar);
+  klik('segar', halDaftar); klik('buatSurat', () => halEditor()); klik('buatSert', () => halEditorSert());
   $('#cari').oninput = (e) => { cari = e.target.value; isi(); };
   isi();
 }
@@ -402,7 +415,7 @@ if (new URLSearchParams(location.search).has('pasang') && !terpasang) setTimeout
 
 /* ---------- Selalu versi dan data terbaru ---------- */
 /* Isi berkas inti dibandingkan, jadi pembaruan di GitHub terdeteksi tanpa perlu menaikkan nomor versi */
-const BERKAS_VERSI = ['./', 'style.css', 'config.js', 'umum.js', 'app.js', 'surat-pdf.js', 'data-harian.js'];
+const BERKAS_VERSI = ['./', 'style.css', 'config.js', 'umum.js', 'app.js', 'surat-pdf.js', 'sertifikat-pdf.js', 'sertifikat.js', 'keuangan-pdf.js', 'keuangan.js', 'data-harian.js'];
 let sidikAwal = null, adaBaru = false, cekTerakhir = 0, segarTerakhir = Date.now(), pekerja = null;
 /* Pembaruan hanya diterapkan di daftar surat atau halaman masuk, saat tidak ada yang sedang diketik */
 function bolehSegarkan() {

@@ -24,6 +24,20 @@
     return (cacheAset = { kop, logo, r, b, i, bi });
   }
 
+  /* Segel kunci TTD digital, dipakai surat dan sertifikat. "atas" diukur dari tepi atas halaman. */
+  function gambarSegel(hal, { x, atas, kode, logo, font }) {
+    const { rgb } = global.PDFLib, hitam = rgb(0, 0, 0), puncak = hal.getHeight() - atas;
+    const kotak = (px, py, d) => hal.drawRectangle({ x: x + px, y: puncak - py - d, width: d, height: d, color: hitam });
+    const jalur = (d, o) => hal.drawSvgPath(d, Object.assign({ x, y: puncak }, o));
+    jalur('M 6 22 L 6 40 Q 6 52 18 52 L 46 52 Q 58 52 58 40 L 58 16 Q 58 4 46 4 L 25 4', { borderColor: hitam, borderWidth: 4.5 });
+    [[0, 17, 4], [5, 12, 5], [0, 8, 3], [11, 9, 3.5], [8, 2, 5], [15, 0, 3], [17, 6, 4.5], [3, 1, 2.2], [14, 15, 2.5], [1, 13, 2], [21, 12, 2]].forEach((k) => kotak(...k));
+    jalur('M 59 24 L 67 24 L 70 19 L 74 24 L 78 24 L 78 17 L 84 17 L 84 21 L 87 21 L 87 24 L 91 24 L 95 18 L 99 24 L 104 24 L 104 20 L 109 20 L 109 24 L 119 24 L 127 29 L 119 34 L 59 34 Z', { color: hitam });
+    hal.drawImage(logo, { x: x + 14, y: puncak - 46, width: 36, height: 36 });
+    const mikro = 'UMBGLOBALENGAGEMENT-' + kode;
+    const u = Math.min(4.4, 4.4 * 64 / font.widthOfTextAtSize(mikro, 4.4));
+    hal.drawText(mikro, { x: x + 62, y: puncak - 39.5, size: u, font, color: hitam });
+  }
+
   /* opsi: { aset, urlValidasi, ttd:{nama,np,jabatanId,jabatanEn}, nomorPerkiraan, berkas:[{nama,tipe,byte}] } */
   async function buat(s, opsi) {
     const { PDFDocument, rgb } = global.PDFLib;
@@ -143,7 +157,7 @@
     const xt = Math.min(420, KANAN - lebarBlok);
     teks(jabatan, xt, y + UKURAN); y += BARIS;
     const disetujui = s.status === 'DISETUJUI';
-    if (disetujui && s.metode === 'TTD') segel(xt, y + 8);
+    if (disetujui && s.metode === 'TTD') gambarSegel(hal, { x: xt, atas: y + 8, kode: s.kode, logo, font: F.b });
     y += 72;
     teks(nama, xt, y + UKURAN, F.b); y += BARIS;
     if (teksNp) { teks(teksNp, xt, y + UKURAN); y += BARIS; }
@@ -182,16 +196,6 @@
       }
     }
 
-    function segel(x, yy) {
-      const kotak = (px, py, d) => hal.drawRectangle({ x: x + px, y: TINGGI - yy - py - d, width: d, height: d, color: hitam });
-      const jalur = (d, o) => hal.drawSvgPath(d, Object.assign({ x, y: TINGGI - yy }, o));
-      jalur('M 6 22 L 6 40 Q 6 52 18 52 L 46 52 Q 58 52 58 40 L 58 16 Q 58 4 46 4 L 25 4', { borderColor: hitam, borderWidth: 4.5 });
-      [[0, 17, 4], [5, 12, 5], [0, 8, 3], [11, 9, 3.5], [8, 2, 5], [15, 0, 3], [17, 6, 4.5], [3, 1, 2.2], [14, 15, 2.5], [1, 13, 2], [21, 12, 2]].forEach((k) => kotak(...k));
-      jalur('M 59 24 L 67 24 L 70 19 L 74 24 L 78 24 L 78 17 L 84 17 L 84 21 L 87 21 L 87 24 L 91 24 L 95 18 L 99 24 L 104 24 L 104 20 L 109 20 L 109 24 L 119 24 L 127 29 L 119 34 L 59 34 Z', { color: hitam });
-      hal.drawImage(logo, { x: x + 14, y: TINGGI - yy - 46, width: 36, height: 36 });
-      const mikro = 'UMBGLOBALENGAGEMENT-' + s.kode;
-      teks(mikro, x + 62, yy + 39.5, F.b, Math.min(4.4, 4.4 * 64 / lebar(mikro, F.b, 4.4)));
-    }
     /* Satu kotak per validator, dibedakan warna; kode validator menimpa garis bawah kotak */
     function kotakParaf() {
       const biru = rgb(0.04, 0.35, 0.74), jingga = rgb(0.85, 0.37, 0);
@@ -228,5 +232,5 @@
     }
   }
 
-  global.SuratPDF = { buat, muatAset, tanggalSurat };
+  global.SuratPDF = { buat, muatAset, tanggalSurat, gambarSegel };
 })(typeof window !== 'undefined' ? window : globalThis);

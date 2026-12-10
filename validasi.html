@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Validasi Surat UGE</title>
+<title>Validasi Dokumen UGE</title>
 <link rel="icon" href="assets/icon-192.png">
 <meta name="theme-color" content="#00693c">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><img class="ikon" src="assets/icon-192.png" alt=""><div><b>Validasi Surat</b><small>UMB Global Engagement</small></div></header>
+<header><img class="ikon" src="assets/icon-192.png" alt=""><div><b>Validasi Surat dan Sertifikat</b><small>UMB Global Engagement</small></div></header>
 <main>
   <img class="merek" src="assets/logo-panjang.png" alt="UGE Letter App, Universitas Muhammadiyah Bengkulu" width="1100" height="285">
   <form class="kartu" id="f">
-    <label>Kode validasi (tercetak di bagian bawah surat)<input name="k" maxlength="20" autocomplete="off" required></label>
-    <button class="utama">Periksa surat</button>
+    <label>Kode validasi (tercetak di bagian bawah surat atau sertifikat)<input name="k" maxlength="20" autocomplete="off" required></label>
+    <button class="utama">Periksa</button>
   </form>
   <div id="hasil" aria-live="polite"></div>
   <div id="pratinjau" class="pratinjau"></div>
@@ -25,6 +25,7 @@
 <script src="vendor/fontkit.umd.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="surat-pdf.js"></script>
+<script src="sertifikat-pdf.js"></script>
 <script src="umum.js"></script>
 <script>
 const f = document.getElementById('f'), hasil = document.getElementById('hasil'), pra = document.getElementById('pratinjau');
@@ -42,8 +43,18 @@ async function periksa() {
   pra.replaceChildren(); hasil.innerHTML = '<p class="kartu">Memeriksa…</p>';
   try {
     const r = await api('verifikasi', { kode: f.k.value });
-    if (!r.ditemukan) { hasil.innerHTML = '<div class="kartu"><h2>✗ Tidak terdaftar</h2><p>Kode ini tidak ada di arsip UGE. Pastikan kode diketik benar. Bila benar, surat tersebut patut diragukan; hubungi iro@umb.ac.id.</p></div>'; return; }
-    if (!r.berlaku) { hasil.innerHTML = `<div class="kartu"><h2>✗ Tidak berlaku</h2><p>Surat nomor <b>${esc(r.nomor)}</b> telah dibatalkan.</p></div>`; return; }
+    if (!r.ditemukan) { hasil.innerHTML = '<div class="kartu"><h2>✗ Tidak terdaftar</h2><p>Kode ini tidak ada di arsip UGE. Pastikan kode diketik benar. Bila benar, dokumen tersebut patut diragukan; hubungi iro@umb.ac.id.</p></div>'; return; }
+    if (!r.berlaku) { hasil.innerHTML = `<div class="kartu"><h2>✗ Tidak berlaku</h2><p>${r.jenis === 'sertifikat' ? 'Sertifikat' : 'Surat'} nomor <b>${esc(r.nomor)}</b> telah dibatalkan.</p></div>`; return; }
+    if (r.jenis === 'sertifikat') {
+      const c = r.sertifikat, p = r.penerima;
+      hasil.innerHTML = `<div class="kartu"><h2 style="color:var(--hijau)">✓ Sertifikat sah dan terdaftar</h2>
+        <p>Nama: <b>${esc(p.nama)}</b><br>Nomor: <b>${esc(p.nomor)}</b><br>Tanggal: ${esc(SuratPDF.tanggalSurat(c.tanggal, false))}<br>
+        Jenis: ${esc(c.judul)}<br>Kegiatan: ${esc(c.kegiatan)}${c.peran ? `<br>Peran: ${esc(c.peran)}` : ''}</p></div>
+        <div class="kartu"><h3>Validasi dan persetujuan</h3>${riwayat(c)}</div>
+        <p class="redup">Cocokkan sertifikat yang Anda terima dengan salinan resmi di bawah ini.</p>`;
+      await tampilPdf(pra, await SertifikatPDF.buat(c, [p], { aset: await SertifikatPDF.muatAset(''), urlValidasi: URL_VALIDASI }));
+      return;
+    }
     const s = r.surat;
     hasil.innerHTML = `<div class="kartu"><h2 style="color:var(--hijau)">✓ Surat sah dan terdaftar</h2>
       <p>Nomor: <b>${esc(s.nomor)}</b><br>Tanggal: ${esc(SuratPDF.tanggalSurat(s.tanggal, false))}<br>Hal: ${esc(s.hal)}<br>

@@ -73,3 +73,42 @@ ul.berkas{list-style:none;padding:0;margin:8px 0}
 ul.berkas li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #e3e9e4}
 ul.berkas li span{flex:1 1 180px;overflow-wrap:anywhere}
 @media(max-width:600px){ul.berkas li span{flex-basis:100%}}
+
+/* Sertifikat */
+.buat{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:0 0 14px}
+.buat button{text-align:left;padding:14px 16px;border-radius:10px;border:1px solid var(--garis);border-left:5px solid var(--hijau)}
+.buat button:last-child{border-left-color:var(--emas)}
+.buat b{display:block;font-size:16px;color:var(--marun)}
+.buat span{display:block;font-size:13px;color:#566258}
+.jenis{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#f6ead0;color:#6d4a0c;border-radius:4px;padding:2px 6px;margin-right:4px;vertical-align:1px}
+.judulPilih{display:block;font-size:14px;margin-bottom:6px}
+.pilihJumlah{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pilihJumlah label{display:flex;align-items:center;gap:8px;margin:0;padding:10px 14px;border:1px solid #bcc8be;border-radius:8px;cursor:pointer}
+.pilihJumlah label:has(input:checked){border-color:var(--hijau);background:#eaf5ee}
+.pilihJumlah input{display:inline;width:auto;margin:0}
+.orang{border:0;border-top:1px solid var(--garis);padding:8px 0 0;margin:0;min-width:0}
+.orang legend{font-weight:700;font-size:13px;color:var(--hijau);padding:0 6px 0 0}
+#tempelan{margin-bottom:10px}#tempelan summary{cursor:pointer;margin-bottom:8px;color:var(--hijau);font-weight:600}
+ul.penerima small{display:block;color:#566258}ul.penerima em{color:var(--hijau);font-style:normal;font-weight:700}
+ul.penerima li.dipilih{background:#eaf5ee}
+/* Di HP menu menjadi dua baris, jadi tidak ditempelkan di atas agar tidak menutupi isi */
+@media(max-width:600px){nav{position:static;gap:6px;padding:8px 12px}nav button{font-size:13.5px;padding:7px 10px}}
+
+/* Keuangan */
+.ringkas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+.ringkas.empat{grid-template-columns:repeat(4,1fr)}
+.ringkas .kartu{margin:0;padding:12px}
+.ringkas small{display:block;color:#5b665d;font-size:12.5px}
+.ringkas b{display:block;font-size:17px;margin-top:2px;overflow-wrap:anywhere}
+.minus{color:var(--marun)}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.subtab{display:flex;gap:8px;margin:12px 0 10px}
+.subtab button.aktif{background:var(--hijau);border-color:var(--hijau);color:#fff}
+.saring{padding:12px}
+.keu{position:relative;padding-right:130px}
+.keu .nom{position:absolute;right:14px;top:14px;font-weight:700;font-size:15px;margin:0}
+.keu .nom.masuk{color:var(--hijau)}.keu .nom.keluar{color:var(--marun)}.keu .nom.pribadi{color:#8a5a00}
+.keu.batal{opacity:.55}.keu.batal b{text-decoration:line-through}
+.baris-angka{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #eef1ee}
+dialog.foto{max-width:min(94vw,820px);padding:12px}dialog.foto img{display:block;max-width:100%;max-height:78vh;margin:0 auto 10px}
+@media(max-width:600px){.ringkas.empat{grid-template-columns:repeat(2,1fr)}.dua{grid-template-columns:1fr}.keu{padding-right:16px}.keu .nom{position:static;display:block;margin:2px 0}}

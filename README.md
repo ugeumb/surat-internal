@@ -1,8 +1,8 @@
 # UGE Letter App
-Aplikasi surat internal UMB Global Engagement (PWA di GitHub Pages, backend Google Apps Script + Sheets).
+Aplikasi surat dan sertifikat internal UMB Global Engagement (PWA di GitHub Pages, backend Google Apps Script + Sheets).
 
 - Alamat aplikasi: https://ugeumb.github.io/surat-internal/
-- Validasi surat: https://ugeumb.github.io/surat-internal/validasi.html
+- Validasi surat dan sertifikat: https://ugeumb.github.io/surat-internal/validasi.html
 - Alamat server diatur di `config.js`.
 
 Kode server (`Code.gs`) dan API key tidak disimpan di repo publik ini.
@@ -20,3 +20,8 @@ Kode server (`Code.gs`) dan API key tidak disimpan di repo publik ini.
 ## Lampiran
 - PDF, JPG, PNG; maksimal 5 berkas, 5 MB per berkas, 10 MB per surat. Tergabung sebagai halaman lanjutan PDF surat.
 - Disimpan privat di folder Drive "UGE Letter App - Lampiran" milik akun pemasang. Halaman validasi publik hanya menampilkan jumlahnya.
+
+## Sertifikat
+- A4 mendatar, disusun oleh `sertifikat-pdf.js`. Maksimal 100 penerima per kelompok; setiap penerima mendapat nomor dan kode validasi sendiri.
+- Huruf: Bodoni Moda, Pinyon Script, dan EB Garamond (subset Latin), SIL Open Font License 1.1.
+- `batik-panel.jpg` dipotong dari gambar batik kiriman pengelola; `logo-garis.png` diturunkan dari lambang universitas.
