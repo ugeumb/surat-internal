@@ -114,7 +114,7 @@ async function halKeu(id, kabar) {
       ${t.orang ? `<span class="baris-angka"><span>Pemilik uang pribadi</span><span>${esc(t.orang)}</span></span>` : ''}
       ${t.keterangan ? `<p>${esc(t.keterangan).replace(/\n/g, '<br>')}</p>` : ''}
       <p class="redup">Dicatat oleh ${esc(t.pencatatNama)}${t.diubahOleh && t.diubah !== t.dibuat ? ` · terakhir diubah oleh ${esc(t.diubahOleh)}` : ''}</p>
-      <h3>Bukti (${bukti.length})</h3>${bukti.length ? `<ul class="berkas">${bukti.map((b) => `<li><span>${esc(b.nama)} <small>${ukuran(b.ukuran)}</small></span><button type="button" data-lihat="${esc(b.id)}">Lihat</button><button type="button" data-unduh="${esc(b.id)}">Unduh</button></li>`).join('')}</ul>` : '<p class="redup minus">Belum ada bukti.</p>'}</div>`;
+      <h3>Bukti (${bukti.length})</h3>${bisaUbah && bukti.length < 6 ? `<div id="tambah">${HTML_PEMILIH}</div>` : ''}${bukti.length ? `<ul class="berkas">${bukti.map((b) => `<li><span>${esc(b.nama)} <small>${ukuran(b.ukuran)}</small></span><button type="button" data-lihat="${esc(b.id)}">Lihat</button><button type="button" data-unduh="${esc(b.id)}">Unduh</button></li>`).join('')}</ul>` : '<p class="redup minus">Belum ada bukti.</p>'}</div>`;
   if (kabar) pesan(kabar);
   klik('kembali', () => gambarKeu()); klik('ubah', () => halFormKeu(t));
   klik('batalkan', async () => {
@@ -122,6 +122,13 @@ async function halKeu(id, kabar) {
     if (!alasan || !alasan.trim()) return;
     const baru = await panggil('batalKeuangan', { id: t.id, alasan }); ganti(baru); pesan('Transaksi dibatalkan'); halKeu(t.id);
   });
+  if ($('#tambah')) pasangPemilih((baru) => jalankan($('#fotoLangsung'), async () => {
+    if (bukti.length + baru.length > 6) throw new Error('Paling banyak 6 bukti per transaksi');
+    const siap = []; for (const b of baru) siap.push(await siapkanBukti(b));
+    let hasil = t;
+    for (let i = 0; i < siap.length; i++) { $('#fotoLangsung').textContent = `Mengunggah ${i + 1}/${siap.length}…`; hasil = await panggil('unggahBukti', { id: t.id, nama: siap[i].nama, data: siap[i].data }); ganti(hasil); }
+    await halKeu(t.id, 'Bukti ditambahkan');
+  }));
   const ambil = async (bid) => {
     if (!cacheBukti.has(bid)) { const r = await panggil('ambilBukti', { daftar: [{ id: t.id, berkasId: bid }] }); const b = r.berkas[0]; if (!b || !b.data) throw new Error('Bukti tidak dapat diambil dari Drive'); cacheBukti.set(bid, dariBase64(b.data)); }
     return cacheBukti.get(bid);
@@ -163,6 +170,16 @@ async function siapkanBukti(berkas) {
   if (!blob) throw new Error(`"${berkas.name}" tidak dapat diproses`);
   return { nama: berkas.name.replace(/\.[^.]+$/, '') + '.jpg', data: await keBase64(blob) };
 }
+/* Dua jalan masuk bukti: kamera langsung atau galeri/berkas. Dipakai di formulir dan di halaman detail. */
+const HTML_PEMILIH = `<div class="aksi"><button type="button" id="fotoLangsung">Foto langsung</button><button type="button" id="dariGaleri">Dari galeri atau berkas</button></div>
+  <input type="file" id="inKamera" accept="image/*" capture="environment" hidden><input type="file" id="inGaleri" accept="image/*,application/pdf" multiple hidden>`;
+function pasangPemilih(saat) {
+  const sambung = (tombol, input) => {
+    $(tombol).onclick = () => $(input).click();
+    $(input).onchange = () => { const f = [...$(input).files]; $(input).value = ''; if (f.length) saat(f); };
+  };
+  sambung('#fotoLangsung', '#inKamera'); sambung('#dariGaleri', '#inGaleri');
+}
 function halFormKeu(t, awal) {
   const d = t || Object.assign({ jenis: 'KELUAR', tanggal: hariIni(), waktu: jamKini(), nominal: '', peruntukan: '', tempat: '', orang: '', keterangan: '' }, awal || {});
   const lama = t ? KeuanganPDF.daftarBukti(t) : [];
@@ -178,10 +195,18 @@ function halFormKeu(t, awal) {
     <datalist id="dpPeruntukan">${dataListUnik('peruntukan')}</datalist><datalist id="dpTempat">${dataListUnik('tempat')}</datalist><datalist id="dpOrang">${dataListUnik('orang')}</datalist>
     <div class="unggah"><b>Bukti</b>
       ${lama.length ? `<ul class="berkas">${lama.map((b) => `<li><span>${esc(b.nama)} <small>${ukuran(b.ukuran)}</small></span><button type="button" class="bahaya" data-buang="${esc(b.id)}">Hapus</button></li>`).join('')}</ul>` : ''}
-      <input type="file" id="bukti" multiple accept="image/*,application/pdf">
+      ${HTML_PEMILIH}<ul class="berkas" id="terpilih"></ul>
       <p class="redup">Nota, kuitansi, bukti transfer, surat peminjaman, dan sejenisnya. Foto dikecilkan otomatis. PDF paling besar 5 MB. Paling banyak 6 bukti per transaksi.</p></div>
     <div class="aksi"><button class="utama" id="simpan">Simpan</button><button type="button" id="batal">Batal</button></div></form>`;
-  const f = $('#f');
+  const f = $('#f'); let terpilih = [];
+  const gambarTerpilih = () => {
+    $('#terpilih').innerHTML = terpilih.map((b, i) => `<li><span>${esc(b.name)} <small>${ukuran(b.size)}</small></span><button type="button" data-lepas="${i}">Buang</button></li>`).join('');
+    $('#terpilih').querySelectorAll('[data-lepas]').forEach((x) => (x.onclick = () => { terpilih.splice(Number(x.dataset.lepas), 1); gambarTerpilih(); }));
+  };
+  pasangPemilih((baru) => {
+    if (lama.length + terpilih.length + baru.length > 6) return pesan('Paling banyak 6 bukti per transaksi', true);
+    terpilih = terpilih.concat(baru); gambarTerpilih();
+  });
   const sesuai = () => {
     const j = f.jenis.value; $('#bantu').textContent = BANTU_JENIS[j]; $('#wOrang').hidden = !BUTUH_ORANG.includes(j); f.orang.required = BUTUH_ORANG.includes(j);
     const kas = KeuanganPDF.posisi(keu.filter((x) => x.id !== (t && t.id))).kas, n = angkaDari(f.nominal.value), tipis = KJ[j].kas < 0 && n > kas;
@@ -199,7 +224,7 @@ function halFormKeu(t, awal) {
   f.onsubmit = (ev) => {
     ev.preventDefault();
     jalankan($('#simpan'), async () => {
-      const n = angkaDari(f.nominal.value), pilih = [...$('#bukti').files];
+      const n = angkaDari(f.nominal.value), pilih = terpilih;
       if (!n) throw new Error('Nominal belum diisi');
       if (lama.length + pilih.length > 6) throw new Error('Paling banyak 6 bukti per transaksi');
       const siap = []; for (const b of pilih) siap.push(await siapkanBukti(b)); /* gagal di sini = belum ada yang tersimpan */

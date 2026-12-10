@@ -5,7 +5,7 @@ const JUDUL_SERT = {
   en: ['Certificate of Appreciation', 'Certificate', 'Certificate of Participation', 'Certificate of Completion', 'Certificate of Achievement']
 };
 const daftarPenerima = (s) => (s && s.penerima ? JSON.parse(s.penerima) : []);
-const bisaBuatSert = () => saya.role === 'admin' || saya.role === 'sekretaris';
+const bisaBuatSert = () => saya.role === 'admin' || saya.role === 'sekretaris' || saya.role === 'kepala';
 const bisaKirim = (s) => saya.role === 'admin' || saya.role === 'kepala' || s.pembuatId === saya.id;
 const belumTerkirim = (s) => daftarPenerima(s).filter((p) => p.email && !p.terkirim);
 const ringkasPenerima = (s) => { const d = daftarPenerima(s); return d.length ? d[0].nama + (d.length > 1 ? ` dan ${d.length - 1} lainnya` : '') : ''; };
@@ -39,7 +39,7 @@ async function halSert(id, pilih) {
   const t = (i, teks, kelas) => `<button id="${i}" class="${kelas || ''}">${teks}</button>`;
   let aksi = t('kembali', '← Kembali');
   if (bisaUbah) aksi += t('ubah', 'Ubah');
-  if ((milik || kep) && (st === 'DRAF' || st === 'REVISI')) aksi += t('ajukan', saya.role === 'admin' ? 'Teruskan ke Sekretaris' : 'Teruskan ke Kepala UMB Global Engagement', 'utama');
+  if ((milik || kep) && (st === 'DRAF' || st === 'REVISI')) aksi += t('ajukan', saya.role === 'admin' ? 'Teruskan ke Sekretaris' : saya.role === 'kepala' ? 'Ajukan untuk TTD Digital' : 'Teruskan ke Kepala UMB Global Engagement', 'utama');
   if (saya.role === 'sekretaris' && st === 'MENUNGGU_PARAF') aksi += t('paraf', 'Paraf & teruskan ke Kepala', 'utama');
   if (kep && st === 'MENUNGGU_KEPALA') aksi += t('setuju', 'Setujui & bubuhkan TTD Digital', 'utama emas');
   if (s.pembuatRole !== 'kepala') if ((saya.role === 'sekretaris' && st === 'MENUNGGU_PARAF') || (kep && (st === 'MENUNGGU_PARAF' || st === 'MENUNGGU_KEPALA'))) aksi += t('revisi', `Kembalikan ke ${s.pembuatRole === 'sekretaris' ? 'Sekretaris' : 'Admin'} untuk revisi`, 'bahaya');
